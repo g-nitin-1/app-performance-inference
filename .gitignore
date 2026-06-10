@@ -5,6 +5,10 @@ __pycache__/
 .ruff_cache/
 .venv/
 venv/
+/build/
+/dist/
+
+.browser-profile/
 
 /artifacts/
 data/collected-v1/

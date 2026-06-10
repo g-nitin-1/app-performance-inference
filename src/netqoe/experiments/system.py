@@ -68,7 +68,13 @@ class BidirectionalNetworkShaper(threading.Thread):
         self.history: list[NetworkSample] = []
 
     def __enter__(self) -> Self:
-        self._setup()
+        try:
+            self._setup()
+        except BaseException:
+            # __exit__ never runs if __enter__ raises, so undo any partial
+            # IFB device or qdisc state before propagating.
+            self._cleanup()
+            raise
         self._started_at = time.monotonic()
         self.start()
         return self

@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import csv
 import json
 import random
@@ -12,6 +11,7 @@ import time
 from pathlib import Path
 
 from selenium import webdriver
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
@@ -83,12 +83,19 @@ def collect_one(
             prompt_box.send_keys(Keys.ENTER)
 
             wait = WebDriverWait(driver, 120)
-            with contextlib.suppress(Exception):
+            try:
                 wait.until(
                     lambda browser: browser.find_elements(
                         By.CSS_SELECTOR, "[data-testid='stop-button']"
                     )
                 )
+            except TimeoutException as exc:
+                # The stop button signals an in-progress response. If it never
+                # appears we cannot time generation, so fail rather than record
+                # the immediately-absent button as an instant completion.
+                raise RuntimeError(
+                    "Response generation never started; stop button not observed."
+                ) from exc
             wait.until(
                 lambda browser: not browser.find_elements(
                     By.CSS_SELECTOR, "[data-testid='stop-button']"
