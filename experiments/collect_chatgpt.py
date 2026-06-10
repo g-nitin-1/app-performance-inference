@@ -32,6 +32,26 @@ def load_prompts(path: Path) -> list[str]:
     return prompts
 
 
+STOP_BUTTON_SELECTOR = "[data-testid='stop-button']"
+
+
+def wait_for_response_completion(driver: webdriver.Chrome, *, timeout_s: int = 120) -> None:
+    """Block until one response finishes generating.
+
+    The stop button is present only while a response streams. If it never
+    appears we cannot time generation, so raise rather than let the
+    immediately-absent button register as an instant completion.
+    """
+    wait = WebDriverWait(driver, timeout_s)
+    try:
+        wait.until(lambda browser: browser.find_elements(By.CSS_SELECTOR, STOP_BUTTON_SELECTOR))
+    except TimeoutException as exc:
+        raise RuntimeError(
+            "Response generation never started; stop button not observed."
+        ) from exc
+    wait.until(lambda browser: not browser.find_elements(By.CSS_SELECTOR, STOP_BUTTON_SELECTOR))
+
+
 def wait_for_prompt_box(driver: webdriver.Chrome, timeout_s: int = 300):
     selectors = (
         (By.ID, "prompt-textarea"),
@@ -81,26 +101,7 @@ def collect_one(
             prompt_box.send_keys(prompt)
             started = time.perf_counter()
             prompt_box.send_keys(Keys.ENTER)
-
-            wait = WebDriverWait(driver, 120)
-            try:
-                wait.until(
-                    lambda browser: browser.find_elements(
-                        By.CSS_SELECTOR, "[data-testid='stop-button']"
-                    )
-                )
-            except TimeoutException as exc:
-                # The stop button signals an in-progress response. If it never
-                # appears we cannot time generation, so fail rather than record
-                # the immediately-absent button as an instant completion.
-                raise RuntimeError(
-                    "Response generation never started; stop button not observed."
-                ) from exc
-            wait.until(
-                lambda browser: not browser.find_elements(
-                    By.CSS_SELECTOR, "[data-testid='stop-button']"
-                )
-            )
+            wait_for_response_completion(driver)
             response_time_ms = (time.perf_counter() - started) * 1_000
             performance_logs = driver.get_log("performance")
 
