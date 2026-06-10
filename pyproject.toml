@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netqoe"
+version = "0.1.0"
+description = "Passive application quality-of-experience inference from packet metadata"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [
+  { name = "Jithendra Gannavarapu" },
+  { name = "Gandem Nitin" },
+]
+dependencies = [
+  "numpy>=1.24,<3",
+  "pandas>=2.0,<3",
+  "scapy>=2.6,<3",
+  "scikit-learn==1.8.0",
+]
+
+[project.optional-dependencies]
+collection = [
+  "selenium>=4.20,<5",
+]
+research = [
+  "scipy>=1.10,<2",
+]
+dev = [
+  "pytest>=8,<10",
+  "ruff>=0.11,<1",
+]
+
+[project.scripts]
+netqoe = "netqoe.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"netqoe.artifacts" = ["*.json", "*.pkl"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"research/*.py" = ["E501", "SIM108", "SIM115"]
